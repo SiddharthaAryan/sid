@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ToolIT — KPI Command Center (HTML Preview)</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+
+  <style>
+    :root{
+      --bg0:#020617; /* slate-950 */
+      --bg1:#0b1224;
+      --panel: rgba(255,255,255,.05);
+      --stroke: rgba(255,255,255,.10);
+      --muted: rgba(255,255,255,.60);
+      --text: rgba(255,255,255,.92);
+
+      --good:#34d399;
+      --warn:#fbbf24;
+      --bad:#fb7185;
+      --violet:#a78bfa;
+      --sky:#60a5fa;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 20% 0%, rgba(167,139,250,.14), transparent 55%),
+                  radial-gradient(1000px 700px at 85% 10%, rgba(52,211,153,.10), transparent 50%),
+                  linear-gradient(180deg, var(--bg0), #06102a 45%, #0a1220 100%);
+    }
+
+    .wrap{max-width:1120px; margin:0 auto; padding:24px}
+    .top{
+      display:flex; gap:14px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap;
+      margin-bottom:16px;
+    }
+    .title h1{margin:0; font-size:22px; letter-spacing:.2px}
+    .title p{margin:6px 0 0; color:var(--muted); font-size:13px}
+    .tags{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+    .tag{
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.05);
+      padding:6px 10px; border-radius:999px;
+      font-size:12px; color:rgba(255,255,255,.75);
+    }
+    .tag.violet{border-color:rgba(167,139,250,.30); background:rgba(167,139,250,.10); color:rgba(233,213,255,.95)}
+    .tag.green{border-color:rgba(52,211,153,.25); background:rgba(52,211,153,.10); color:rgba(167,243,208,.95)}
+
+    .controls{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .search{
+      display:flex; align-items:center; gap:10px;
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.05);
+      padding:10px 12px; border-radius:18px;
+    }
+    .search input{
+      background:transparent; border:0; outline:none;
+      color:rgba(255,255,255,.85); width:240px; font-size:13px;
+    }
+    .btn{
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.06);
+      color:rgba(255,255,255,.85);
+      border-radius:18px;
+      padding:10px 12px;
+      cursor:pointer;
+      font-size:13px;
+    }
+    .btn:hover{background:rgba(255,255,255,.10)}
+
+    .grid4{display:grid; grid-template-columns: repeat(4, 1fr); gap:12px}
+    @media (max-width: 980px){ .grid4{grid-template-columns: repeat(2, 1fr);} }
+    @media (max-width: 560px){ .grid4{grid-template-columns: 1fr;} }
+
+    .card{
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.04));
+      border-radius:22px;
+      box-shadow: 0 0 40px rgba(124,92,255,.08);
+      overflow:hidden;
+    }
+    .card.pad{padding:14px}
+    .cardHeader{display:flex; align-items:center; justify-content:space-between; gap:10px}
+    .label{font-size:12px; color:var(--muted)}
+    .value{font-size:22px; font-weight:700; margin-top:8px}
+    .sub{font-size:11px; color:rgba(255,255,255,.45); margin-top:4px}
+    .badge{
+      border:1px solid var(--stroke);
+      padding:6px 10px; border-radius:999px; font-size:12px;
+      background:rgba(255,255,255,.04);
+      color:rgba(255,255,255,.80);
+      white-space:nowrap;
+    }
+    .badge.good{border-color:rgba(52,211,153,.25); background:rgba(52,211,153,.12); color:rgba(167,243,208,.98)}
+    .badge.warn{border-color:rgba(251,191,36,.25); background:rgba(251,191,36,.12); color:rgba(254,243,199,.98)}
+    .badge.bad{border-color:rgba(251,113,133,.25); background:rgba(251,113,133,.12); color:rgba(254,202,202,.98)}
+
+    /* HD Slider */
+    .sliderRow{margin-top:10px}
+    input[type="range"]{
+      -webkit-appearance:none; appearance:none;
+      width:100%; height:10px; border-radius:999px;
+      background: rgba(255,255,255,.10);
+      outline:none;
+      border:1px solid rgba(255,255,255,.12);
+    }
+    input[type="range"]::-webkit-slider-thumb{
+      -webkit-appearance:none; appearance:none;
+      width:20px; height:20px; border-radius:50%;
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.65));
+      border:1px solid rgba(255,255,255,.25);
+      box-shadow: 0 8px 30px rgba(124,92,255,.35);
+      cursor:pointer;
+    }
+    input[type="range"]::-moz-range-thumb{
+      width:20px; height:20px; border-radius:50%;
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.65));
+      border:1px solid rgba(255,255,255,.25);
+      box-shadow: 0 8px 30px rgba(124,92,255,.35);
+      cursor:pointer;
+    }
+
+    .progress{
+      margin-top:10px;
+      height:8px; border-radius:999px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+    }
+    .progress > div{
+      height:100%;
+      width:50%;
+      background: linear-gradient(90deg, rgba(167,139,250,.95), rgba(96,165,250,.85), rgba(52,211,153,.85));
+      border-radius:999px;
+    }
+
+    .insights{
+      margin-top:12px;
+      border:1px solid var(--stroke);
+      border-radius:22px;
+      background: linear-gradient(90deg, rgba(167,139,250,.12), rgba(255,255,255,.05), rgba(52,211,153,.10));
+      padding:14px;
+    }
+    .insHead{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .insTitle{font-weight:700; font-size:13px}
+    .insTags{display:flex; gap:8px; flex-wrap:wrap}
+    .insBody{margin-top:10px; font-size:13px; color:var(--muted); line-height:1.5}
+
+    .section{margin-top:14px}
+    .sectionHead{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap}
+    .sectionHead h2{margin:0; font-size:13px}
+    .sectionHead p{margin:6px 0 0; font-size:13px; color:var(--muted)}
+    .sectionGrid{margin-top:12px; display:grid; grid-template-columns: 1fr 1fr; gap:12px}
+    @media (max-width: 980px){ .sectionGrid{grid-template-columns: 1fr;} }
+
+    .panel{
+      border:1px solid var(--stroke);
+      background:rgba(255,255,255,.05);
+      border-radius:22px;
+      padding:12px;
+    }
+    .panelLabel{font-size:12px; color:var(--muted)}
+    .chartBox{margin-top:10px; height:240px}
+    canvas{width:100% !important; height:100% !important}
+
+    .note{margin-top:14px; font-size:11px; color:rgba(255,255,255,.40)}
+    .hidden{display:none !important}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <div class="top">
+      <div class="title">
+        <h1>ToolIT — KPI Command Center</h1>
+        <p>Balanced scorecard: Marketing • Operations • Customer Experience • Financials</p>
+        <div class="tags">
+          <span class="tag">Real-time dashboard concept</span>
+          <span class="tag violet">Scenario sliders</span>
+          <span class="tag green">Synthetic data</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="search">
+          <span style="opacity:.6">🔎</span>
+          <input id="filterInput" type="text" placeholder="Filter sections (e.g., marketing, ops, csat)">
+        </div>
+        <button class="btn" id="resetBtn">Reset Targets</button>
+      </div>
+    </div>
+
+    <!-- KPI Snapshot -->
+    <div class="grid4">
+      <div class="card pad" id="cardCAC">
+        <div class="cardHeader">
+          <div class="label">Avg CAC</div>
+          <span class="badge" id="badgeCAC">—</span>
+        </div>
+        <div class="value" id="valCAC">₹—</div>
+        <div class="sub">Target: <span id="targetCACText">₹—</span></div>
+        <div class="sliderRow">
+          <input id="targetCAC" type="range" min="320" max="560" step="10" value="420">
+        </div>
+        <div class="progress"><div id="progCAC"></div></div>
+      </div>
+
+      <div class="card pad" id="cardSLA">
+        <div class="cardHeader">
+          <div class="label">Response &lt; 30 min</div>
+          <span class="badge" id="badgeSLA">—</span>
+        </div>
+        <div class="value" id="valSLA">—%</div>
+        <div class="sub">Target: <span id="targetSLAText">—%</span></div>
+        <div class="sliderRow">
+          <input id="targetSLA" type="range" min="50" max="95" step="1" value="80">
+        </div>
+        <div class="progress"><div id="progSLA"></div></div>
+      </div>
+
+      <div class="card pad" id="cardCSAT">
+        <div class="cardHeader">
+          <div class="label">CSAT</div>
+          <span class="badge" id="badgeCSAT">—</span>
+        </div>
+        <div class="value" id="valCSAT">— / 5</div>
+        <div class="sub">Target: <span id="targetCSATText">—</span></div>
+        <div class="sliderRow">
+          <input id="targetCSAT" type="range" min="3.2" max="4.8" step="0.1" value="4.2">
+        </div>
+        <div class="progress"><div id="progCSAT"></div></div>
+      </div>
+
+      <div class="card pad" id="cardMargin">
+        <div class="cardHeader">
+          <div class="label">Contribution Margin</div>
+          <span class="badge" id="badgeMargin">—</span>
+        </div>
+        <div class="value" id="valMargin">—%</div>
+        <div class="sub">Target: <span id="targetMarginText">—%</span></div>
+        <div class="sliderRow">
+          <input id="targetMargin" type="range" min="20" max="55" step="1" value="38">
+        </div>
+        <div class="progress"><div id="progMargin"></div></div>
+      </div>
+    </div>
+
+    <!-- Insights Strip -->
+    <div class="insights">
+      <div class="insHead">
+        <div class="insTitle">✨ Auto-insights (Preview)</div>
+        <div class="insTags">
+          <span class="tag">CAC trending down</span>
+          <span class="tag">Repeat purchase rising</span>
+          <span class="tag">Response SLA needs tightening</span>
+        </div>
+      </div>
+      <div class="insBody">
+        Use targets above to simulate goals. In production, weekly/monthly deltas would trigger corrective actions
+        (retrain technicians, adjust pricing, or tune marketing).
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <div class="section card pad" id="secMarketing">
+      <div class="sectionHead">
+        <div>
+          <h2>Marketing Performance</h2>
+          <p>CAC efficiency + funnel conversion (app/CRM channel performance)</p>
+        </div>
+        <span class="tag">CAC & Conversion</span>
+      </div>
+
+      <div class="sectionGrid">
+        <div class="panel">
+          <div class="panelLabel">Customer Acquisition Cost (₹)</div>
+          <div class="chartBox"><canvas id="chartCAC"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panelLabel">Conversion Rate (%)</div>
+          <div class="chartBox"><canvas id="chartConv"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section card pad" id="secOperations">
+      <div class="sectionHead">
+        <div>
+          <h2>Operational Performance</h2>
+          <p>Speed promise (30-min) + repair quality (first-time fix)</p>
+        </div>
+        <span class="tag">SLA & Quality</span>
+      </div>
+
+      <div class="sectionGrid">
+        <div class="panel">
+          <div class="panelLabel">Response SLA split</div>
+          <div class="chartBox"><canvas id="chartSLA"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panelLabel">First-time Fix Rate (%)</div>
+          <div class="chartBox"><canvas id="chartFTF"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section card pad" id="secCX">
+      <div class="sectionHead">
+        <div>
+          <h2>Customer Experience</h2>
+          <p>Post-service satisfaction + loyalty (repeat bookings)</p>
+        </div>
+        <span class="tag">CSAT & Retention</span>
+      </div>
+
+      <div class="sectionGrid">
+        <div class="panel">
+          <div class="panelLabel">CSAT distribution</div>
+          <div class="chartBox"><canvas id="chartCSAT"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panelLabel">Repeat purchase rate (%)</div>
+          <div class="chartBox"><canvas id="chartRepeat"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section card pad" id="secFinancial">
+      <div class="sectionHead">
+        <div>
+          <h2>Financial Performance</h2>
+          <p>Per-order revenue + contribution margin (unit economics)</p>
+        </div>
+        <span class="tag">ARPO & Margin</span>
+      </div>
+
+      <div class="sectionGrid">
+        <div class="panel">
+          <div class="panelLabel">Average Revenue per Order (₹)</div>
+          <div class="chartBox"><canvas id="chartARPO"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panelLabel">Contribution Margin (%)</div>
+          <div class="chartBox"><canvas id="chartMargin"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      Note: Preview UI. Sliders set KPI targets/thresholds; weekly/monthly reporting triggers corrective actions (retraining, pricing, marketing optimization).
+    </div>
+
+  </div>
+
+  <script>
+    // -----------------------------
+    // Synthetic Data (same logic)
+    // -----------------------------
+    const marketing = [
+      { month: "Jan", CAC: 520, Conversion: 3.2 },
+      { month: "Feb", CAC: 480, Conversion: 3.6 },
+      { month: "Mar", CAC: 450, Conversion: 4.1 },
+      { month: "Apr", CAC: 430, Conversion: 4.5 },
+      { month: "May", CAC: 410, Conversion: 4.9 },
+      { month: "Jun", CAC: 395, Conversion: 5.3 },
+    ];
+
+    const ops = {
+      responseSplit: [
+        { metric: "< 30 min", value: 72 },
+        { metric: "> 30 min", value: 28 },
+      ],
+      ftfTrend: [
+        { month: "Jan", FTF: 78 },
+        { month: "Feb", FTF: 82 },
+        { month: "Mar", FTF: 85 },
+        { month: "Apr", FTF: 88 },
+        { month: "May", FTF: 89 },
+        { month: "Jun", FTF: 90 },
+      ],
+    };
+
+    const cx = {
+      csatSplit: [
+        { name: "Satisfied", value: 76 },
+        { name: "Neutral", value: 14 },
+        { name: "Dissatisfied", value: 10 },
+      ],
+      repeatTrend: [
+        { month: "Jan", Repeat: 32 },
+        { month: "Feb", Repeat: 35 },
+        { month: "Mar", Repeat: 38 },
+        { month: "Apr", Repeat: 42 },
+        { month: "May", Repeat: 44 },
+        { month: "Jun", Repeat: 47 },
+      ],
+    };
+
+    const financial = [
+      { month: "Jan", ARPO: 1450, Margin: 32 },
+      { month: "Feb", ARPO: 1520, Margin: 34 },
+      { month: "Mar", ARPO: 1580, Margin: 36 },
+      { month: "Apr", ARPO: 1650, Margin: 38 },
+      { month: "May", ARPO: 1720, Margin: 39 },
+      { month: "Jun", ARPO: 1780, Margin: 41 },
+    ];
+
+    // Colors
+    const GOOD = getComputedStyle(document.documentElement).getPropertyValue("--good").trim();
+    const WARN = getComputedStyle(document.documentElement).getPropertyValue("--warn").trim();
+    const BAD  = getComputedStyle(document.documentElement).getPropertyValue("--bad").trim();
+    const VIOLET = getComputedStyle(document.documentElement).getPropertyValue("--violet").trim();
+    const SKY = getComputedStyle(document.documentElement).getPropertyValue("--sky").trim();
+
+    // "Current" computed values (match React-ish)
+    const avgCAC = Math.round(marketing.reduce((a,b)=>a+b.CAC,0) / marketing.length);
+    const responseUnder30 = ops.responseSplit[0].value;
+    const csatScore = 4.1;
+    const marginNow = financial[financial.length-1].Margin;
+
+    // -----------------------------
+    // Chart defaults (premium)
+    // -----------------------------
+    Chart.defaults.color = "rgba(255,255,255,0.70)";
+    Chart.defaults.borderColor = "rgba(255,255,255,0.10)";
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.plugins.legend.display = false;
+    Chart.defaults.plugins.tooltip.backgroundColor = "rgba(2,6,23,0.92)";
+    Chart.defaults.plugins.tooltip.borderColor = "rgba(255,255,255,0.12)";
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
+    Chart.defaults.plugins.tooltip.cornerRadius = 14;
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.titleColor = "rgba(255,255,255,0.70)";
+    Chart.defaults.plugins.tooltip.bodyColor = "rgba(255,255,255,0.90)";
+
+    // Helpers
+    function setBadge(el, tone, label){
+      el.classList.remove("good","warn","bad");
+      el.classList.add(tone);
+      el.textContent = label;
+    }
+    function toneFor(value, goodAtOrAbove, warnAtOrAbove){
+      if(value >= goodAtOrAbove) return "good";
+      if(value >= warnAtOrAbove) return "warn";
+      return "bad";
+    }
+    function toneForInverse(value, goodAtOrBelow, warnAtOrBelow){
+      if(value <= goodAtOrBelow) return "good";
+      if(value <= warnAtOrBelow) return "warn";
+      return "bad";
+    }
+    function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+    function pct(v){ return `${Math.round(v)}%`; }
+
+    // -----------------------------
+    // Build Charts
+    // -----------------------------
+    const months = marketing.map(d=>d.month);
+
+    const chartCAC = new Chart(document.getElementById("chartCAC"), {
+      type: "line",
+      data: {
+        labels: months,
+        datasets: [{
+          label: "CAC",
+          data: marketing.map(d=>d.CAC),
+          borderColor: BAD,
+          backgroundColor: "rgba(251,113,133,0.15)",
+          borderWidth: 3,
+          pointRadius: 4.5,
+          pointHoverRadius: 7,
+          pointBorderWidth: 2,
+          pointBackgroundColor: "rgba(2,6,23,0.6)",
+          pointBorderColor: BAD,
+          tension: 0.35,
+          fill: true,
+        }]
+      },
+      options: {
+        maintainAspectRatio:false,
+        scales: {
+          x: { grid: { color: "rgba(255,255,255,0.07)" } },
+          y: { grid: { color: "rgba(255,255,255,0.07)" } }
+        }
+      }
+    });
+
+    const chartConv = new Chart(document.getElementById("chartConv"), {
+      type: "bar",
+      data: {
+        labels: months,
+        datasets: [{
+          label: "Conversion",
+          data: marketing.map(d=>d.Conversion),
+          backgroundColor: "rgba(52,211,153,0.90)",
+          borderRadius: 10
+        }]
+      },
+      options: {
+        maintainAspectRatio:false,
+        scales: {
+          x: { grid: { color: "rgba(255,255,255,0.07)" } },
+          y: { grid: { color: "rgba(255,255,255,0.07)" } }
+        }
+      }
+    });
+
+    const chartSLA = new Chart(document.getElementById("chartSLA"), {
+      type: "doughnut",
+      data: {
+        labels: ops.responseSplit.map(d=>d.metric),
+        datasets: [{
+          data: ops.responseSplit.map(d=>d.value),
+          backgroundColor: [GOOD, WARN],
+          borderWidth: 0,
+          hoverOffset: 6,
+          cutout: "62%"
+        }]
+      },
+      options: { maintainAspectRatio:false }
+    });
+
+    const chartFTF = new Chart(document.getElementById("chartFTF"), {
+      type: "line",
+      data: {
+        labels: ops.ftfTrend.map(d=>d.month),
+        datasets: [{
+          label: "FTF",
+          data: ops.ftfTrend.map(d=>d.FTF),
+          borderColor: GOOD,
+          backgroundColor: "rgba(52,211,153,0.10)",
+          borderWidth: 3,
+          pointRadius: 4.5,
+          pointHoverRadius: 7,
+          pointBorderWidth: 2,
+          pointBackgroundColor: "rgba(2,6,23,0.6)",
+          pointBorderColor: GOOD,
+          tension: 0.35,
+          fill: true,
+        }]
+      },
+      options: {
+        maintainAspectRatio:false,
+        scales: {
+          x: { grid: { color: "rgba(255,255,255,0.07)" } },
+          y: { grid: { color: "rgba(255,255,255,0.07)" }, suggestedMin: 70, suggestedMax: 100 }
+        }
+      }
+    });
+
+    const chartCSAT = new Chart(document.getElementById("chartCSAT"), {
+      type: "doughnut",
+      data: {
+        labels: cx.csatSplit.map(d=>d.name),
+        datasets: [{
+          data: cx.csatSplit.map(d=>d.value),
+          backgroundColor: [GOOD, WARN, BAD],
+          borderWidth: 0,
+          hoverOffset: 6,
+          cutout: "62%"
+        }]
+      },
+      options: { maintainAspectRatio:false }
+    });
+
+    const chartRepeat = new Chart(document.getElementById("chartRepeat"), {
+      type: "line",
+      data: {
+        labels: cx.repeatTrend.map(d=>d.month),
+        datasets: [{
+          label: "Repeat",
+          data: cx.repeatTrend.map(d=>d.Repeat),
+          borderColor: SKY,
+          backgroundColor: "rgba(96,165,250,0.12)",
+          borderWidth: 3,
+          pointRadius: 4.5,
+          pointHoverRadius: 7,
+          pointBorderWidth: 2,
+          pointBackgroundColor: "rgba(2,6,23,0.6)",
+          pointBorderColor: SKY,
+          tension: 0.35,
+          fill: true,
+        }]
+      },
+      options: {
+        maintainAspectRatio:false,
+        scales: {
+          x: { grid: { color: "rgba(255,255,255,0.07)" } },
+          y: { grid: { color: "rgba(255,255,255,0.07)" }, suggestedMin: 25, suggestedMax: 60 }
+        }
+      }
+    });
+
+    const chartARPO = new Chart(document.getElementById("chartARPO"), {
+      type: "bar",
+      data: {
+        labels: financial.map(d=>d.month),
+        datasets: [{
+          label: "ARPO",
+          data: financial.map(d=>d.ARPO),
+          backgroundColor: "rgba(167,139,250,0.92)",
+          borderRadius: 10
+        }]
+      },
+      options: {
+        maintainAspectRatio:false,
+        scales: {
+          x: { grid: { color: "rgba(255,255,255,0.07)" } },
+          y: { grid: { color: "rgba(255,255,255,0.07)" } }
+        }
+      }
+    });
+
+    const chartMargin = new Chart(document.getElementById("chartMargin"), {
+      type: "line",
+      data: {
+        labels: financial.map(d=>d.month),
+        datasets: [{
+          label: "Margin",
+          data: financial.map(d=>d.Margin),
+          borderColor: GOOD,
+          backgroundColor: "rgba(52,211,153,0.10)",
+          borderWidth: 3,
+          pointRadius: 4.5,
+          pointHoverRadius: 7,
+          pointBorderWidth: 2,
+          pointBackgroundColor: "rgba(2,6,23,0.6)",
+          pointBorderColor: GOOD,
+          tension: 0.35,
+          fill: true,
+        }]
+      },
+      options: {
+        maintainAspectRatio:false,
+        scales: {
+          x: { grid: { color: "rgba(255,255,255,0.07)" } },
+          y: { grid: { color: "rgba(255,255,255,0.07)" }, suggestedMin: 20, suggestedMax: 55 }
+        }
+      }
+    });
+
+    // -----------------------------
+    // KPI Cards + Sliders behavior
+    // -----------------------------
+    const el = (id) => document.getElementById(id);
+
+    // Set initial card values
+    el("valCAC").textContent = `₹${avgCAC}`;
+    el("valSLA").textContent = `${responseUnder30}%`;
+    el("valCSAT").textContent = `${csatScore.toFixed(1)} / 5`;
+    el("valMargin").textContent = `${marginNow}%`;
+
+    function setProgressWidth(id, value){
+      el(id).style.width = `${clamp(value, 0, 100)}%`;
+    }
+
+    function refreshTargets(){
+      const tCAC = +el("targetCAC").value;
+      const tSLA = +el("targetSLA").value;
+      const tCSAT = +el("targetCSAT").value;
+      const tMargin = +el("targetMargin").value;
+
+      el("targetCACText").textContent = `₹${tCAC}`;
+      el("targetSLAText").textContent = `${tSLA}%`;
+      el("targetCSATText").textContent = `${tCSAT.toFixed(1)}`;
+      el("targetMarginText").textContent = `${tMargin}%`;
+
+      // Tones (match React thresholds)
+      const cacTone = toneForInverse(avgCAC, tCAC, tCAC + 40);
+      const slaTone = toneFor(responseUnder30, tSLA, tSLA - 8);
+      const csTone  = toneFor(csatScore, tCSAT, tCSAT - 0.2);
+      const mTone   = toneFor(marginNow, tMargin, tMargin - 4);
+
+      // Apply badges
+      setBadge(el("badgeCAC"), cacTone, cacTone==="good" ? "Efficient" : cacTone==="warn" ? "Watch" : "Expensive");
+      setBadge(el("badgeSLA"), slaTone, slaTone==="good" ? "On SLA" : slaTone==="warn" ? "Near" : "Breach");
+      setBadge(el("badgeCSAT"), csTone, csTone==="good" ? "Strong" : csTone==="warn" ? "Okay" : "At Risk");
+      setBadge(el("badgeMargin"), mTone, mTone==="good" ? "Healthy" : mTone==="warn" ? "Thin" : "Critical");
+
+      // Progress bars (visual only)
+      // CAC: lower is better -> invert within slider range
+      const cacPct = 100 - ((avgCAC - 320) / (560 - 320)) * 100;
+      setProgressWidth("progCAC", cacPct);
+
+      setProgressWidth("progSLA", responseUnder30);
+      setProgressWidth("progCSAT", (csatScore / 5) * 100);
+      setProgressWidth("progMargin", (marginNow / 55) * 100);
+    }
+
+    ["targetCAC","targetSLA","targetCSAT","targetMargin"].forEach(id=>{
+      el(id).addEventListener("input", refreshTargets);
+    });
+
+    el("resetBtn").addEventListener("click", ()=>{
+      el("targetCAC").value = 420;
+      el("targetSLA").value = 80;
+      el("targetCSAT").value = 4.2;
+      el("targetMargin").value = 38;
+      refreshTargets();
+    });
+
+    // Filter sections
+    const filterInput = el("filterInput");
+    filterInput.addEventListener("input", ()=>{
+      const q = filterInput.value.trim().toLowerCase();
+
+      const map = [
+        { el: el("secMarketing"), keys: ["marketing","cac","conversion","funnel"] },
+        { el: el("secOperations"), keys: ["operations","ops","sla","response","first-time fix","ftf"] },
+        { el: el("secCX"), keys: ["customer","cx","csat","repeat","retention","loyalty"] },
+        { el: el("secFinancial"), keys: ["financial","finance","arpo","margin","unit economics"] },
+      ];
+
+      if(!q){
+        map.forEach(s=>s.el.classList.remove("hidden"));
+        return;
+      }
+
+      map.forEach(s=>{
+        const hit = s.keys.some(k => k.includes(q) || q.includes(k));
+        s.el.classList.toggle("hidden", !hit);
+      });
+    });
+
+    // Initial paint
+    refreshTargets();
+  </script>
+</body>
+</html>
